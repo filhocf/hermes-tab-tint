@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+Paint the portal shell: tab chassis, per-pane canvas and composer.
+
 ## 0.3.2
 
 Paint the real portal tab and composer writing surfaces with each tab's theme.

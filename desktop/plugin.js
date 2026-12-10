@@ -28,6 +28,7 @@ const host = sdk.host
 const ID = 'tab-tint'
 const STORE_KEY = 'themes.v3'
 const STYLE_ID = `${ID}-style`
+const STYLE_ATTR = 'data-tab-tint-style'
 const BTN_ATTR = 'data-tab-tint-btn'
 const APPLY_CMD_ID = 'tab-tint.apply-arrangement'
 const OPEN_CMD_ID = 'tab-tint.arrangements.open'
@@ -144,7 +145,7 @@ function rules() {
       const t = themeOf(key)
       const safe = CSS.escape(key)
       const tabSel = `[data-tree-tab="${safe}"][role="tab"]`
-      const portalTabSel = `:root[data-shell="portal"] [data-zone-tabstrip] [role="tab"][data-tree-tab="${safe}"]`
+      const portalTabSel = `:root[data-shell="portal"] [role="tab"][data-tree-tab="${safe}"], :root[data-shell="portal"] [data-slot="pane-tab"][data-tree-tab="${safe}"]`
       const hostSel = `[data-pane-host="${safe}"]`
       const surfSel = `[data-chat-surface][data-session-anchor="${safe}"]`
       return `
@@ -209,6 +210,17 @@ ${portalTabSel}[data-active] {
 ${tabSel}[data-active] {
   box-shadow: inset 0 -2px 0 ${t.line};
 }
+/* Canvas por painel: portal-artwork.css força [data-chat-surface] transparente (0,4,0)
+   e pinta o fundo em [data-contrib-shell], uma camada só para a janela. Tinta por aba
+   exige pintar o próprio painel; a superfície transparente deixa a cor aparecer. */
+:root[data-shell="portal"] [data-pane-host="${safe}"],
+:root[data-shell="portal"] [data-tree-group]:has([data-chat-surface][data-session-anchor="${safe}"]) {
+  background-color: ${t.bg} !important;
+  background-image: none !important;
+  --ui-chat-surface-background: ${t.bg};
+  --portal-surface-canvas: ${t.bg};
+  color: ${t.fg};
+}
 [${BTN_ATTR}][data-key="${safe}"] { color: ${t.line}; opacity: 1; }
 `
     })
@@ -220,9 +232,16 @@ function paint(force = false) {
   const css = rules()
   if (!force && css === lastCss) return
   lastCss = css
-  if (!styleEl) {
-    styleEl = document.createElement('style')
-    styleEl.id = STYLE_ID
+  // Um reload do plugin cria OUTRA instância do módulo: o `<style>` da anterior
+  // continua no <head> com o CSS velho e vence/empata a cascata, e trocar de
+  // tema passa a não aparecer. Reaproveita o primeiro, remove os duplicados e
+  // move o nosso para o fim do <head> (último vence em especificidade igual).
+  const existing = [...document.querySelectorAll(`style#${STYLE_ID}, style[${STYLE_ATTR}]`)]
+  styleEl = existing[0] ?? document.createElement('style')
+  for (const extra of existing.slice(1)) extra.remove()
+  styleEl.id = STYLE_ID
+  styleEl.setAttribute(STYLE_ATTR, '')
+  if (styleEl.parentElement !== document.head || styleEl !== document.head.lastElementChild) {
     document.head.appendChild(styleEl)
   }
   styleEl.textContent = css
