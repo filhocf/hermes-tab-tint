@@ -50,7 +50,9 @@ text/background ≥ 15:1, text/composer ≥ 10:1, text/tab ≥ 4.6:1).
 
 - Hermes Desktop (`hermes desktop`). This is a desktop plugin only — it does
   nothing in the CLI, the TUI or the gateway.
-- Hermes Agent `>= 0.22.0`. Tested on `v0.22.3`.
+- Hermes Agent `>= 1.0.0`. Tested on `v1.0.0 (2026.9.24)`, the release that
+  introduced the `portal` shell — the plugin paints both shells (portal and the
+  `?shell=classic` rollback).
 
 ## Install
 
@@ -105,8 +107,10 @@ CSS custom properties, scoped to the tab you painted:
 | Target | Selector | Variables |
 |---|---|---|
 | tab | `[data-tree-tab="<key>"][role="tab"]` | `--tab-bg`, `--pane-tab-strip-bg`, `--pane-tab-active-bg`, `--pane-tab-active-accent` |
+| tab (portal shell) | `:root[data-shell="portal"] [role="tab"][data-tree-tab="<key>"]` | paints `background-color` directly: the portal shell sets it on the tab, so the classic variables are never read there |
 | conversation | `[data-chat-surface][data-session-anchor="<key>"]` | `--ui-chat-surface-background`, `--dt-card`, `--ui-text-primary`, `--dt-foreground`, `--foreground` |
-| composer | `[data-slot="composer-surface"]` inside the surface | `--composer-fill` |
+| canvas (portal shell) | `[data-pane-host="<key>"]`, `[data-tree-group]:has([data-chat-surface][data-session-anchor="<key>"])` | the portal shell forces `[data-chat-surface]` transparent and paints the window canvas behind it, so the pane itself is painted |
+| composer | `[data-slot="composer-surface"]` inside the surface | `--composer-fill`, `--portal-composer-fill` |
 | tile block | `[data-pane-host="<key>"]` (split layouts) | same surface variables |
 
 `<key>` is the same string on both sides — `workspace` for the primary tab,
@@ -130,6 +134,11 @@ without touching its neighbours.
 - **Panel tabs get the chassis colour only.** `sessions`, `files`, `terminal`
   and other panes have no conversation surface, so there is no background,
   composer or conversation text to tint there.
+- **A Desktop update can move the paint target, not just rename it.** The
+  `portal` shell (1.0.0) made the conversation surface transparent and moved
+  the background to a single window-level canvas; painting a per-tab canvas now
+  means painting the pane above that canvas. When a release moves a target
+  again, the plugin stops painting instead of painting the wrong layer.
 - **Colours are per tab, not per profile.** The app's own theme picker stays
   per profile; this plugin deliberately does not touch it.
 - **A theme saved before 0.2 has no text colour.** The plugin derives one from
