@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+Paint the real portal tab and composer writing surfaces with each tab's theme.
+
 ## 0.3.1
 
 Restore per-tab composer fill and border tint under the portal shell.

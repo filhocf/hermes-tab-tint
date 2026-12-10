@@ -144,6 +144,7 @@ function rules() {
       const t = themeOf(key)
       const safe = CSS.escape(key)
       const tabSel = `[data-tree-tab="${safe}"][role="tab"]`
+      const portalTabSel = `:root[data-shell="portal"] [data-zone-tabstrip] [role="tab"][data-tree-tab="${safe}"]`
       const hostSel = `[data-pane-host="${safe}"]`
       const surfSel = `[data-chat-surface][data-session-anchor="${safe}"]`
       return `
@@ -163,15 +164,17 @@ ${surfSel} {
   --ui-text-quaternary: color-mix(in srgb, ${t.fg} 40%, ${t.bg});
 }
 ${surfSel} [data-portal-composer] [data-slot="composer-surface"],
-${surfSel} [data-portal-composer][data-slot="composer-root"] [data-slot="composer-surface"] {
+${surfSel} [data-portal-composer][data-slot="composer-root"] [data-slot="composer-surface"],
+${surfSel} [data-slot="composer-surface"] {
   --portal-composer-fill: ${surface(t)};
-  background: ${surface(t)} !important;
+  background-color: ${surface(t)} !important;
   border-color: color-mix(in srgb, ${t.line} 50%, var(--ui-stroke-secondary)) !important;
   color: ${t.fg};
 }
-${surfSel} [data-slot="composer-surface"] {
-  background: ${surface(t)} !important;
-  border-color: color-mix(in srgb, ${t.line} 50%, var(--ui-stroke-secondary)) !important;
+${surfSel} [data-slot="composer-surface"] .portal-composer-field,
+${surfSel} [data-slot="composer-surface"] .portal-composer-body,
+${surfSel} [data-slot="composer-surface"] [data-slot="composer-rich-input"] {
+  background-color: ${surface(t)} !important;
   color: ${t.fg};
 }
 ${surfSel} [data-slot="composer-root"] {
@@ -192,6 +195,16 @@ ${tabSel} {
   --pane-tab-active-accent: ${t.line};
   border-color: color-mix(in srgb, ${t.line} 45%, transparent) !important;
   color: ${t.fg};
+}
+${portalTabSel} {
+  background-color: color-mix(in srgb, ${t.tab} 28%, transparent);
+  color: ${t.fg};
+}
+${portalTabSel}[data-active="true"],
+${portalTabSel}[data-active] {
+  background-color: ${t.tab};
+  color: ${t.fg};
+  box-shadow: inset 0 -2px 0 ${t.line};
 }
 ${tabSel}[data-active] {
   box-shadow: inset 0 -2px 0 ${t.line};
