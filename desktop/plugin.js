@@ -151,6 +151,8 @@ function rules() {
 ${surfSel} {
   --ui-chat-surface-background: ${t.bg};
   --dt-card: ${surface(t)};
+  --portal-composer-fill: ${surface(t)};
+  --composer-fill: ${surface(t)};
   --foreground: ${t.fg};
   --dt-foreground: ${t.fg};
   --dt-card-foreground: ${t.fg};
@@ -159,6 +161,13 @@ ${surfSel} {
   --dt-muted-foreground: color-mix(in srgb, ${t.fg} 68%, ${t.bg});
   --ui-text-tertiary: color-mix(in srgb, ${t.fg} 56%, ${t.bg});
   --ui-text-quaternary: color-mix(in srgb, ${t.fg} 40%, ${t.bg});
+}
+${surfSel} [data-portal-composer] [data-slot="composer-surface"],
+${surfSel} [data-portal-composer][data-slot="composer-root"] [data-slot="composer-surface"] {
+  --portal-composer-fill: ${surface(t)};
+  background: ${surface(t)} !important;
+  border-color: color-mix(in srgb, ${t.line} 50%, var(--ui-stroke-secondary)) !important;
+  color: ${t.fg};
 }
 ${surfSel} [data-slot="composer-surface"] {
   background: ${surface(t)} !important;
@@ -407,7 +416,6 @@ function sync(ctx) {
           [...document.querySelectorAll('[data-chat-surface]')].map(s => s.getAttribute('data-session-anchor'))
         )} | temas=${JSON.stringify(Object.keys(themes))}`
     )
-
   }
 }
 
@@ -417,12 +425,12 @@ function sync(ctx) {
 // split; grupo consegue sub-splits (nested tree) codificando dois níveis.
 
 const ARRANGEMENTS = [
-  { id: 'columns-2', direction: 'horizontal', panes: [4, 3] },
-  { id: 'columns-3', direction: 'horizontal', panes: [3, 2, 2] },
-  { id: 'columns-4', direction: 'horizontal', panes: [2, 2, 2, 1] },
-  { id: 'rows-2',    direction: 'vertical',   panes: [4, 3] },
-  { id: 'rows-3',    direction: 'vertical',   panes: [3, 2, 2] },
-  { id: 'rows-4',    direction: 'vertical',   panes: [2, 2, 2, 1] }
+  { id: 'columns-2', title: 'Colunas 2', direction: 'horizontal', panes: [4, 3] },
+  { id: 'columns-3', title: 'Colunas 3', direction: 'horizontal', panes: [3, 2, 2] },
+  { id: 'columns-4', title: 'Colunas 4', direction: 'horizontal', panes: [2, 2, 2, 1] },
+  { id: 'rows-2',    title: 'Linhas 2',  direction: 'vertical',   panes: [4, 3] },
+  { id: 'rows-3',    title: 'Linhas 3',  direction: 'vertical',   panes: [3, 2, 2] },
+  { id: 'rows-4',    title: 'Linhas 4',  direction: 'vertical',   panes: [2, 2, 2, 1] }
 ]
 
 const ARRANGEMENT_IDS = ARRANGEMENTS.map(a => a.id)
@@ -536,13 +544,27 @@ const plugin = {
 
     try {
       const palettes = [
-        { id: APPLY_CMD_ID, label: 'Aplicar arrangement', keywords: ['arrangement','layout','aplicar','tab','tint'],
-          run: async ({ name }) => { await applyArrangement(ctx, name) } },
+        { id: APPLY_CMD_ID, label: 'Aplicar arranjo padrão', keywords: ['arrangement','layout','aplicar','tab','tint'],
+          run: async (arg) => { await applyArrangement(ctx, arg?.name ?? 'columns-3') } },
         { id: OPEN_CMD_ID, label: 'Abrir arrangements', keywords: ['arrangement','layout','abrir','arrangements'],
           run: async () => { host.navigate('/settings') } }
       ]
       for (const c of palettes) {
         ctx.register({ id: c.id, area: sdk.PALETTE_AREA, data: c })
+      }
+      // One row per arrangement: the palette calls `run()` with NO arguments,
+      // so the choice has to be baked into each row at registration time.
+      for (const a of ARRANGEMENTS) {
+        ctx.register({
+          id: `${APPLY_CMD_ID}.${a.id}`,
+          area: sdk.PALETTE_AREA,
+          data: {
+            id: `${APPLY_CMD_ID}.${a.id}`,
+            label: `Arranjo: ${a.title}`,
+            keywords: ['arranjo', 'arrangement', 'layout', a.id, 'aba', 'grupo'],
+            run: () => { void applyArrangement(ctx, a.id) }
+          }
+        })
       }
     } catch (e) { console.error(`[tab-tint] boot v3 | palette reg error: ${e?.message ?? e}`) }
 
